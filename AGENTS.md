@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+- Keep TanStack Router and the existing Start bootstrap; the platform routing stack is fixed.
+- Isolate FullCalendar behind a browser-loaded CalendarEngine component; its view and overlap handling must remain replaceable without changing workspace state.
+- Keep V1 sample data and mutations in React state; creation/capture prototypes do not imply persistent storage or AI extraction.
+- Define presentation tokens and calendar-engine styling in src/styles.css; supplied palette values govern both themes.
