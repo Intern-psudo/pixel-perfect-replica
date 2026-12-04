@@ -11,6 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import { Toaster } from "@/components/ui/sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -82,13 +83,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "feed_calendar" },
+      { title: "Calios" },
       {
         name: "description",
         content: "Spend less time organizing your calendar and more time doing what matters.",
       },
-      { name: "author", content: "feed_calendar" },
-      { property: "og:title", content: "feed_calendar" },
+      { name: "author", content: "Calios" },
+      { property: "og:title", content: "Calios" },
       {
         property: "og:description",
         content: "A calm, focused calendar for your events and tasks.",
@@ -139,6 +140,7 @@ function RootComponent() {
       <AppShell>
         <Outlet />
       </AppShell>
+      <Toaster />
     </QueryClientProvider>
   );
 }

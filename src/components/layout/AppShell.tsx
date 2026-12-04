@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   CalendarDays,
   ListTodo,
@@ -9,6 +9,11 @@ import {
   ChevronRight,
   ChevronDown,
   CalendarCheck,
+  UserRound,
+  RotateCcw,
+  LogOut,
+  LogIn,
+  Clock3,
 } from "lucide-react";
 import {
   addDays,
@@ -26,12 +31,17 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   categories,
-  createMockItems,
+
   initialView,
   type CalendarItem,
   type CalendarView,
   type Category,
 } from "@/data/calendar";
+import { DemoService, type DemoState } from "@/demo/service";
+import { toast } from "sonner";
+import { AccessScreen } from "@/components/auth/AuthPage";
+import { Skeleton } from "@/components/ui/skeleton";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 
 type WorkspaceState = {
   date: Date;
@@ -49,6 +59,13 @@ type WorkspaceState = {
   agendaOpen: boolean;
   setAgendaOpen: (value: boolean) => void;
   ready: boolean;
+  demo: DemoState;
+  explore: (preserveDestination?: boolean) => void;
+  restartDemo: () => void;
+  exitDemo: () => void;
+  continueDemo: () => void;
+  schedulingId: string | null;
+  setSchedulingId: (id: string | null) => void;
 };
 const WorkspaceContext = createContext<WorkspaceState | null>(null);
 export function useWorkspace() {
@@ -143,12 +160,12 @@ function Sidebar() {
   const { visible, setVisible, items } = useWorkspace();
   return (
     <aside className="navigation-sidebar">
-      <Link to="/" className="brand" aria-label="feed calendar home">
+      <Link to="/" className="brand" aria-label="Calios calendar home">
         <span className="brand-mark">
           <CalendarCheck strokeWidth={1.8} />
         </span>
         <span className="brand-name">
-          feed<span className="brand-separator">_</span>calendar
+          Calios
         </span>
       </Link>
       <div className="sidebar-caption">YOUR WORKSPACE</div>
@@ -176,78 +193,66 @@ function Sidebar() {
         ))}
       </div>
       <div className="sidebar-bottom">
-        <div className="workspace-status">
-          <span className="status-dot" />
-          Personal workspace
-        </div>
-        <div className="profile">
-          <span className="avatar">JD</span>
-          <div className="profile-info">
-            <div className="profile-name">Jamie Davis</div>
-            <div className="profile-subtitle">Personal account</div>
-          </div>
-          <ChevronDown size={14} className="ml-auto text-muted-foreground profile-info" />
-        </div>
+        <div className="workspace-status"><span className="status-dot" />Demo workspace</div>
+        <DemoMenu expanded />
       </div>
     </aside>
   );
 }
+export function DemoMenu({ expanded = false }: { expanded?: boolean }) {
+  const { restartDemo, exitDemo } = useWorkspace();
+  return <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className={expanded ? "profile demo-profile" : "demo-menu-trigger"} aria-label="Demo profile menu">
+    <span className="avatar"><UserRound size={18} /></span>{expanded && <span className="profile-info"><span className="profile-name block">Demo User</span><span className="demo-badge">Demo Mode</span></span>}<ChevronDown size={14} />
+  </Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="w-52"><DropdownMenuLabel>Demo User <span className="demo-badge">Demo Mode</span></DropdownMenuLabel><DropdownMenuSeparator /><DropdownMenuItem onSelect={restartDemo}><RotateCcw />Restart Demo</DropdownMenuItem><DropdownMenuItem asChild><Link to="/signin"><LogIn />Sign In</Link></DropdownMenuItem><DropdownMenuItem onSelect={exitDemo}><LogOut />Exit Demo</DropdownMenuItem></DropdownMenuContent></DropdownMenu>;
+}
+const emptyDemo: DemoState = { ready: false, active: false, blocked: false, items: [], phase: "active", resetKey: 0, error: null };
 export function AppShell({ children }: { children: ReactNode }) {
   const [date, setDate] = useState(() => new Date());
   const [view, updateView] = useState<CalendarView>("Week");
-  const [items, setItems] = useState<CalendarItem[]>(() => createMockItems());
   const [visible, setVisible] = useState<Category[]>(["work", "personal", "other", "deadline"]);
   const [dark, setDark] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [agendaOpen, setAgendaOpen] = useState(true);
-  const [ready, setReady] = useState(false);
+  const [demo, setDemo] = useState<DemoState>(emptyDemo);
+  const [schedulingId, setSchedulingId] = useState<string | null>(null);
+  const service = useRef<DemoService | null>(null);
+  const navigate = useNavigate();
+  const pathname = useRouterState({ select: s => s.location.pathname });
   useEffect(() => {
-    let saved: string | null = null;
-    try {
-      saved = sessionStorage.getItem("feed-calendar-view");
-    } catch {}
-    updateView(
-      saved && ["Day", "Week", "Month", "Agenda"].includes(saved)
-        ? (saved as CalendarView)
-        : initialView(window.innerWidth),
-    );
-    setAgendaOpen(window.innerWidth > 1050);
-    setReady(true);
-  }, []);
-  useEffect(() => {
-    document.documentElement.dataset["theme"] = dark ? "dark" : "light";
-  }, [dark]);
-  const setView = (next: CalendarView) => {
-    updateView(next);
-    try {
-      sessionStorage.setItem("feed-calendar-view", next);
-    } catch {}
+    const resetPresentation = () => {
+      setDate(new Date()); updateView(initialView(window.innerWidth)); setAgendaOpen(window.innerWidth > 1050);
+      setVisible(["work", "personal", "other", "deadline"]); setCollapsed(false); setSchedulingId(null);
+      try { sessionStorage.removeItem("feed-calendar-view"); } catch {}
+    };
+    const adapter = new DemoService(expired => {
+      toast.dismiss(); if (expired) toast.info("Your demo session has ended.");
+      void navigate({ to: "/signin", search: {}, ignoreBlocker: true });
+    }, reason => {
+      resetPresentation();
+      if (reason === "restart") { toast.dismiss(); toast.success("Demo restarted."); void navigate({ to: "/", search: {}, ignoreBlocker: true }); }
+    });
+    service.current = adapter;
+    const unsubscribe = adapter.subscribe(() => setDemo(adapter.getSnapshot()));
+    adapter.initialize();
+    updateView(initialView(window.innerWidth)); setAgendaOpen(window.innerWidth > 1050);
+    const activity = () => adapter.activity();
+    window.addEventListener("pointerdown", activity); window.addEventListener("keydown", activity); window.addEventListener("input", activity); window.addEventListener("wheel", activity, { passive: true });
+    return () => { unsubscribe(); adapter.dispose(); service.current = null; window.removeEventListener("pointerdown", activity); window.removeEventListener("keydown", activity); window.removeEventListener("input", activity); window.removeEventListener("wheel", activity); };
+  }, [navigate]);
+  useEffect(() => { document.documentElement.dataset["theme"] = dark ? "dark" : "light"; }, [dark]);
+  const setItems: WorkspaceState["setItems"] = update => service.current?.setItems(update);
+  const setView = (next: CalendarView) => { updateView(next); };
+  const explore = (preserveDestination = false) => {
+    if (!service.current?.start()) return;
+    if (!preserveDestination || !["/tasks", "/inbox", "/settings"].includes(pathname)) void navigate({ to: "/", search: {} });
   };
-  return (
-    <WorkspaceContext.Provider
-      value={{
-        date,
-        setDate,
-        view,
-        setView,
-        items,
-        setItems,
-        visible,
-        setVisible,
-        dark,
-        setDark,
-        collapsed,
-        setCollapsed,
-        agendaOpen,
-        setAgendaOpen,
-        ready,
-      }}
-    >
-      <div className={`workspace-shell ${collapsed ? "collapsed-nav" : ""}`}>
-        <Sidebar />
-        <main className="main-workspace">{children}</main>
-        <Navigation mobile />
-      </div>
-    </WorkspaceContext.Provider>
-  );
+  const authRoute = ["/signin", "/signup", "/forgot-password", "/terms", "/privacy"].includes(pathname);
+  const workspaceRoute = ["/", "/tasks", "/inbox", "/settings"].includes(pathname);
+  return <WorkspaceContext.Provider value={{ date, setDate, view, setView, items: demo.items, setItems, visible, setVisible, dark, setDark, collapsed, setCollapsed, agendaOpen, setAgendaOpen, ready: demo.ready, demo, explore, restartDemo: () => service.current?.restart(), exitDemo: () => service.current?.exit(), continueDemo: () => service.current?.activity(true), schedulingId, setSchedulingId }}>
+    {!demo.ready ? <div className="demo-loading" aria-label="Loading workspace"><Skeleton className="h-10 w-48" /><div className="grid grid-cols-2 gap-4"><Skeleton className="h-24" /><Skeleton className="h-24" /></div>{[1,2,3,4,5].map(i => <Skeleton key={i} className="h-14" />)}</div> : demo.blocked && !authRoute ? <AccessScreen restricted /> : authRoute || !workspaceRoute || (pathname === "/" && !demo.active) ? children : !demo.active ? <AccessScreen /> :
+      <div className={`workspace-shell ${collapsed ? "collapsed-nav" : ""}`} key={demo.resetKey}>
+        <Sidebar /><main className="main-workspace">{children}</main><Navigation mobile />
+      </div>}
+    {demo.active && demo.phase !== "active" && <div role="alert" className="demo-warning"><Clock3 /><div><strong>{demo.phase === "maximum-warning" ? "Your demo session will end in 2 minutes." : "Your demo will reset in 2 minutes due to inactivity."}</strong><div className="flex gap-2 mt-3">{demo.phase === "inactivity-warning" && <Button size="sm" onClick={() => service.current?.activity(true)}>Continue Demo</Button>}<Button size="sm" variant="outline" onClick={() => service.current?.exit()}>Exit Demo</Button></div></div></div>}
+  </WorkspaceContext.Provider>;
 }

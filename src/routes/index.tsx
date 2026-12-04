@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { AuthPage } from "@/components/auth/AuthPage";
+import { useWorkspace } from "@/components/layout/AppShell";
 import { CalendarWorkspace } from "@/components/calendar/CalendarWorkspace";
 
 // The home route ships no og:image, so serve-time hosting can inject the
@@ -6,13 +8,13 @@ import { CalendarWorkspace } from "@/components/calendar/CalendarWorkspace";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Calendar · feed_calendar" },
+      { title: "Calendar · Calios" },
       {
         name: "description",
         content:
           "Spend less time organizing your calendar and more time doing what matters. Your focused calendar workspace.",
       },
-      { property: "og:title", content: "Calendar · feed_calendar" },
+      { property: "og:title", content: "Calendar · Calios" },
       {
         property: "og:description",
         content:
@@ -22,5 +24,7 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: CalendarWorkspace,
+  component: Home,
 });
+
+function Home() { const { demo } = useWorkspace(); return demo.active ? <CalendarWorkspace /> : <AuthPage mode="signin" />; }
