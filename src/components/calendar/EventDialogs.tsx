@@ -165,6 +165,8 @@ export function CreationDialog({ state, onClose }: { state: CreationState; onClo
     }
     const item: CalendarItem = {
       id: state.item?.id ?? crypto.randomUUID(),
+      createdAt: state.item?.createdAt ?? new Date(),
+      ...(state.item?.completedAt ? { completedAt: state.item.completedAt } : {}),
       title: title.trim(),
       category,
       task: state.item?.task ?? state.mode === "Create task",

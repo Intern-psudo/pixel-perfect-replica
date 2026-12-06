@@ -1,4 +1,6 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { TaskDialog } from "@/components/tasks/TaskForm";
+import { DemoMenu } from "@/components/layout/AppShell";
 import { ClientOnly } from "@tanstack/react-router";
 import { addDays, addMonths, format, startOfWeek, endOfWeek } from "date-fns";
 import {
@@ -57,7 +59,13 @@ export function CalendarWorkspace() {
     agendaOpen,
     setAgendaOpen,
     ready,
+    schedulingId,
+    setSchedulingId,
   } = useWorkspace();
+  const scheduling = items.find((i) => i.id === schedulingId && i.task);
+  useEffect(() => {
+    if (scheduling?.start) setDate(scheduling.start);
+  }, [schedulingId]); // eslint-disable-line react-hooks/exhaustive-deps
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [creation, setCreation] = useState<CreationState | null>(null);
   const selected = items.find((i) => i.id === selectedId) ?? null;
@@ -108,6 +116,7 @@ export function CalendarWorkspace() {
           >
             {dark ? <Sun /> : <Moon />}
           </Button>
+          <DemoMenu />
           <span className="heading-divider" />
           <Button
             variant={agendaOpen ? "secondary" : "ghost"}
@@ -239,6 +248,15 @@ export function CalendarWorkspace() {
           });
         }}
       />
+      {scheduling && (
+        <TaskDialog
+          item={scheduling}
+          scheduleOnly
+          initialDate={date}
+          onClose={() => setSchedulingId(null)}
+          onSaved={(t) => t.start && setDate(t.start)}
+        />
+      )}
       {creation && <CreationDialog state={creation} onClose={() => setCreation(null)} />}
     </>
   );

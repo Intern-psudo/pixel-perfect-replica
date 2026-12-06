@@ -36,7 +36,8 @@ export default function CalendarEngine({ date, view, items, onSelect, onSlot }: 
       height="100%"
       firstDay={1}
       nowIndicator
-      allDaySlot={false}
+      allDaySlot
+      allDayText="All day"
       slotMinTime="07:00:00"
       slotMaxTime="21:00:00"
       scrollTime="08:00:00"
@@ -56,6 +57,7 @@ export default function CalendarEngine({ date, view, items, onSelect, onSlot }: 
                 id: i.id,
                 title: i.title,
                 start: i.start,
+                allDay: !!i.allDay,
                 ...(i.end ? { end: i.end } : {}),
                 classNames: [
                   `category-${i.task ? "task" : i.category}`,
