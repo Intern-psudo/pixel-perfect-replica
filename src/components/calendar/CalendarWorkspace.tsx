@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { TaskDetails } from "@/components/tasks/TaskDetails";
 import { TaskDialog } from "@/components/tasks/TaskForm";
 import { DemoMenu } from "@/components/layout/AppShell";
 import { ClientOnly } from "@tanstack/react-router";
@@ -65,8 +66,9 @@ export function CalendarWorkspace() {
   const scheduling = items.find((i) => i.id === schedulingId && i.task);
   useEffect(() => {
     if (scheduling?.start) setDate(scheduling.start);
-  }, [schedulingId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [scheduling?.start, setDate]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [taskDirty, setTaskDirty] = useState(false);
   const [creation, setCreation] = useState<CreationState | null>(null);
   const selected = items.find((i) => i.id === selectedId) ?? null;
   const navigate = (direction: number) =>
@@ -75,7 +77,12 @@ export function CalendarWorkspace() {
         ? addMonths(date, direction)
         : addDays(date, direction * (view === "Day" ? 1 : 7)),
     );
-  const open = (item: CalendarItem) => setSelectedId(item.id);
+  const open = (item: CalendarItem) => {
+    if (selectedId === item.id) return;
+    if (taskDirty && !window.confirm("Discard unsaved changes?")) return;
+    setTaskDirty(false);
+    setSelectedId(item.id);
+  };
   const range =
     view === "Day"
       ? format(date, "MMMM d")
@@ -237,7 +244,7 @@ export function CalendarWorkspace() {
         {agendaOpen && <AgendaSidebar onSelect={open} />}
       </div>
       <EventDetails
-        item={selected}
+        item={selected?.task ? null : selected}
         onClose={() => setSelectedId(null)}
         onEdit={(item) => {
           setSelectedId(null);
@@ -248,6 +255,22 @@ export function CalendarWorkspace() {
           });
         }}
       />
+      {selected?.task && (
+        <TaskDetails
+          calendar
+          key={selected.id}
+          item={selected}
+          onDirtyChange={setTaskDirty}
+          onClose={() => {
+            setTaskDirty(false);
+            setSelectedId(null);
+          }}
+          onSchedule={(t) => {
+            setSelectedId(null);
+            setSchedulingId(t.id);
+          }}
+        />
+      )}
       {scheduling && (
         <TaskDialog
           item={scheduling}
@@ -257,7 +280,15 @@ export function CalendarWorkspace() {
           onSaved={(t) => t.start && setDate(t.start)}
         />
       )}
-      {creation && <CreationDialog state={creation} onClose={() => setCreation(null)} />}
+      {creation &&
+        (creation.mode === "Create task" ? (
+          <TaskDialog
+            {...(creation.item ? { item: creation.item } : {})}
+            onClose={() => setCreation(null)}
+          />
+        ) : (
+          <CreationDialog state={creation} onClose={() => setCreation(null)} />
+        ))}
     </>
   );
 }

@@ -104,10 +104,16 @@ export default function CalendarEngine({ date, view, items, onSelect, onSlot }: 
         const duration =
           item.start && item.end ? (item.end.getTime() - item.start.getTime()) / 60000 : 0;
         return (
-          <div className="event-content" ref={(node) => {
-            const eventElement = node?.closest('.fc-event');
-            eventElement?.setAttribute('aria-label', `${item.title}, ${item.start ? format(item.start, 'EEEE h:mm a') : ''}`);
-          }}>
+          <div
+            className="event-content"
+            ref={(node) => {
+              const eventElement = node?.closest(".fc-event");
+              eventElement?.setAttribute(
+                "aria-label",
+                `${item.title}, ${item.start ? format(item.start, "EEEE h:mm a") : ""}`,
+              );
+            }}
+          >
             <div className="event-title">
               {item.task ? item.completed ? <CheckSquare /> : <Square /> : null}
               <span>{item.title}</span>

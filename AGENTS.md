@@ -32,5 +32,7 @@ use the editor.
 ## Application architecture
 - Keep TanStack Router and the existing Start bootstrap; the platform routing stack is fixed.
 - Isolate FullCalendar behind a browser-loaded CalendarEngine component; its view and overlap handling must remain replaceable without changing workspace state.
-- Keep V1 sample data and mutations in React state; creation/capture prototypes do not imply persistent storage or AI extraction.
+- Keep demo records in the browser-only DemoService adapter, exposed through workspace context; task and calendar consumers share one replaceable data source, never persistent browser records.
+- Coordinate demo tabs using validated BroadcastChannel messages, per-record stamps and session epochs; storage is limited to tab/session metadata, so closing the last tab discards records.
+- Authentication pages are public, UI-only routes; the root shell gates workspace rendering by demo state without changing individual Inbox or Settings implementations.
 - Define presentation tokens and calendar-engine styling in src/styles.css; supplied palette values govern both themes.

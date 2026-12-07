@@ -55,9 +55,15 @@ export function initialView(width: number): CalendarView {
   return width < 700 ? "Day" : "Week";
 }
 export function toggleTask(items: CalendarItem[], id: string, now = new Date()): CalendarItem[] {
-  return items.map((item) => (item.id === id && item.task ? setTaskCompleted(item, !item.completed, now) : item));
+  return items.map((item) =>
+    item.id === id && item.task ? setTaskCompleted(item, !item.completed, now) : item,
+  );
 }
-export function setTaskCompleted(item: CalendarItem, completed: boolean, now = new Date()): CalendarItem {
+export function setTaskCompleted(
+  item: CalendarItem,
+  completed: boolean,
+  now = new Date(),
+): CalendarItem {
   const { completedAt: _drop, ...rest } = item;
   return completed ? { ...rest, completed: true, completedAt: now } : { ...rest, completed: false };
 }
@@ -70,7 +76,8 @@ export function applySchedule(item: CalendarItem, schedule: TaskSchedule | null)
   if (!schedule.time) return { ...rest, start: day, allDay: true };
   const [h, m] = schedule.time.split(":").map(Number);
   const start = setMinutes(setHours(day, h ?? 0), m ?? 0);
-  const length = item.start && item.end && !item.allDay ? item.end.getTime() - item.start.getTime() : 30 * 60000;
+  const length =
+    item.start && item.end && !item.allDay ? item.end.getTime() - item.start.getTime() : 30 * 60000;
   return { ...rest, start, end: new Date(start.getTime() + Math.max(length, 15 * 60000)) };
 }
 export function scheduleTime(item: CalendarItem): string | undefined {
@@ -86,7 +93,8 @@ const time = (d?: Date) => d?.getTime() ?? 0;
 export function sortTasks(section: TaskSection, tasks: CalendarItem[]): CalendarItem[] {
   const list = [...tasks];
   if (section === "unscheduled") return list.sort((a, b) => time(b.createdAt) - time(a.createdAt));
-  if (section === "completed") return list.sort((a, b) => time(b.completedAt) - time(a.completedAt));
+  if (section === "completed")
+    return list.sort((a, b) => time(b.completedAt) - time(a.completedAt));
   // Today, Upcoming, Overdue: earliest/nearest/oldest first are all ascending by schedule.
   return list.sort((a, b) => time(a.start) - time(b.start));
 }
@@ -103,7 +111,8 @@ export function groupTasks(items: CalendarItem[], query: string, now = new Date(
     unscheduled: [],
     completed: [],
   };
-  for (const item of items) if (item.task && matchesSearch(item, query)) groups[taskSection(item, now)].push(item);
+  for (const item of items)
+    if (item.task && matchesSearch(item, query)) groups[taskSection(item, now)].push(item);
   for (const s of taskSections) groups[s.id] = sortTasks(s.id, groups[s.id]);
   return groups;
 }
@@ -115,7 +124,10 @@ export function scheduleLabel(item: CalendarItem, now = new Date()) {
       ? "Tomorrow"
       : isSameDay(item.start, addDays(now, -1))
         ? "Yesterday"
-        : format(item.start, item.start.getFullYear() === now.getFullYear() ? "EEE, MMM d" : "MMM d, yyyy");
+        : format(
+            item.start,
+            item.start.getFullYear() === now.getFullYear() ? "EEE, MMM d" : "MMM d, yyyy",
+          );
   return item.allDay ? day : `${day} · ${format(item.start, "h:mm a")}`;
 }
 export function timeRange(item: CalendarItem) {
@@ -161,7 +173,15 @@ export function createSampleItems(now = new Date()): CalendarItem[] {
     when: { offset: number; time?: string } | null,
     extra: Partial<CalendarItem> = {},
   ): CalendarItem => {
-    const base: CalendarItem = { id, title, category, task: true, completed: false, createdAt: created(-4), ...extra };
+    const base: CalendarItem = {
+      id,
+      title,
+      category,
+      task: true,
+      completed: false,
+      createdAt: created(-4),
+      ...extra,
+    };
     if (!when) return base;
     if (!when.time) return { ...base, start: addDays(today, when.offset), allDay: true };
     const start = at(when.offset, when.time);
@@ -172,47 +192,99 @@ export function createSampleItems(now = new Date()): CalendarItem[] {
       location: "Google Meet",
       notes: "Align on priorities for the week and confirm owners for the launch checklist.",
     }),
-    event("e2", "Lunch with Emma", 0, "12:30", "13:30", "personal", { location: "The Green Table" }),
+    event("e2", "Lunch with Emma", 0, "12:30", "13:30", "personal", {
+      location: "The Green Table",
+    }),
     event("e3", "Product design review", 1, "14:00", "15:30", "work", {
       location: "Meeting room 2",
       notes: "Walk through the new onboarding flow with design and engineering.",
     }),
     event("e4", "Yoga class", 2, "07:30", "08:30", "personal", { location: "Riverside Studio" }),
     event("e5", "Client workshop: Q3 roadmap", 3, "10:00", "12:00", "other", { location: "Zoom" }),
-    event("e6", "Dentist appointment", 5, "15:00", "16:00", "personal", { location: "Oak Street Dental" }),
+    event("e6", "Dentist appointment", 5, "15:00", "16:00", "personal", {
+      location: "Oak Street Dental",
+    }),
     event("e7", "Project handoff", 8, "11:00", "12:00", "deadline", {
       notes: "Final assets and documentation due to the development team.",
     }),
-    event("e8", "Quarterly business review", 10, "13:00", "14:30", "work", { location: "Google Meet" }),
-    event("e9", "Weekend hike", 12, "09:00", "12:00", "personal", { location: "Cedar Ridge trail" }),
+    event("e8", "Quarterly business review", 10, "13:00", "14:30", "work", {
+      location: "Google Meet",
+    }),
+    event("e9", "Weekend hike", 12, "09:00", "12:00", "personal", {
+      location: "Cedar Ridge trail",
+    }),
     event("e10", "UX writing course", -3, "18:00", "19:30", "other", { location: "Online" }),
     event("e11", "1:1 with Priya", -6, "11:00", "11:30", "work", { location: "Google Meet" }),
-    event("e12", "Coffee with Alex", -11, "08:30", "09:15", "personal", { location: "Neighbourhood Coffee" }),
-    task("t1", "Review sprint backlog", "work", { offset: 0, time: "11:00" }, {
-      notes: "Flag anything blocked before Thursday's stand-up.",
+    event("e12", "Coffee with Alex", -11, "08:30", "09:15", "personal", {
+      location: "Neighbourhood Coffee",
     }),
+    task(
+      "t1",
+      "Review sprint backlog",
+      "work",
+      { offset: 0, time: "11:00" },
+      {
+        notes: "Flag anything blocked before Thursday's stand-up.",
+      },
+    ),
     task("t2", "Pick up dry cleaning", "personal", { offset: 0 }),
-    task("t3", "Reply to Jordan's proposal", "work", { offset: 0, time: "16:00" }, {
-      notes: "Share thoughts on budget and timeline.",
-    }),
+    task(
+      "t3",
+      "Reply to Jordan's proposal",
+      "work",
+      { offset: 0, time: "16:00" },
+      {
+        notes: "Share thoughts on budget and timeline.",
+      },
+    ),
     task("t4", "Book flights for the design conference", "work", { offset: 4, time: "10:00" }),
     task("t5", "Renew gym membership", "personal", { offset: 7 }),
-    task("t6", "Prepare QBR slides", "work", { offset: 9 }, {
-      notes: "Pull revenue and retention numbers from the dashboard.",
-    }),
-    task("t7", "Submit expense report", "work", { offset: -2 }, { notes: "Include receipts from the client dinner." }),
+    task(
+      "t6",
+      "Prepare QBR slides",
+      "work",
+      { offset: 9 },
+      {
+        notes: "Pull revenue and retention numbers from the dashboard.",
+      },
+    ),
+    task(
+      "t7",
+      "Submit expense report",
+      "work",
+      { offset: -2 },
+      { notes: "Include receipts from the client dinner." },
+    ),
     task("t8", "Update portfolio case study", "other", { offset: -5, time: "15:00" }),
     task("t9", "Read “Deep Work”, chapter 4", "other", null, { createdAt: created(-1) }),
     task("t10", "Organize research bookmarks", "work", null, { createdAt: created(-3) }),
     task("t11", "Plan weekend meal prep", "personal", null, { createdAt: created(-6) }),
-    task("t12", "Send meeting notes", "work", { offset: -1, time: "10:00" }, {
-      completed: true,
-      completedAt: at(-1, "10:20"),
-    }),
-    task("t13", "Schedule car service", "personal", { offset: -4 }, { completed: true, completedAt: at(-4, "17:00") }),
-    task("t14", "Finish TypeScript module", "other", { offset: -8, time: "19:00" }, {
-      completed: true,
-      completedAt: at(-8, "20:10"),
-    }),
+    task(
+      "t12",
+      "Send meeting notes",
+      "work",
+      { offset: -1, time: "10:00" },
+      {
+        completed: true,
+        completedAt: at(-1, "10:20"),
+      },
+    ),
+    task(
+      "t13",
+      "Schedule car service",
+      "personal",
+      { offset: -4 },
+      { completed: true, completedAt: at(-4, "17:00") },
+    ),
+    task(
+      "t14",
+      "Finish TypeScript module",
+      "other",
+      { offset: -8, time: "19:00" },
+      {
+        completed: true,
+        completedAt: at(-8, "20:10"),
+      },
+    ),
   ];
 }

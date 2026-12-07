@@ -27,4 +27,7 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-function Home() { const { demo } = useWorkspace(); return demo.active ? <CalendarWorkspace /> : <AuthPage mode="signin" />; }
+function Home() {
+  const { demo } = useWorkspace();
+  return demo.active ? <CalendarWorkspace /> : <AuthPage mode="signin" />;
+}
